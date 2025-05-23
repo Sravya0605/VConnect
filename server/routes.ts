@@ -193,6 +193,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Server error" });
     }
   });
+  
+  app.post(
+    "/api/groups",
+    isAuthenticated,
+    hasRole([UserRole.FACULTY, UserRole.CLUB_LEADER]),
+    async (req, res) => {
+      try {
+        const groupData = insertGroupSchema.parse(req.body);
+        const group = await storage.createGroup(groupData);
+        res.status(201).json(group);
+      } catch (error) {
+        console.error("Error creating group:", error);
+        if (error instanceof z.ZodError) {
+          res.status(400).json({ message: "Invalid group data", errors: error.errors });
+        } else {
+          res.status(500).json({ message: "Server error" });
+        }
+      }
+    }
+  );
 
   // Group messages routes
   app.get("/api/groups/:id/messages", isAuthenticated, async (req, res) => {
