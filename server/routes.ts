@@ -5,6 +5,7 @@ import { z } from "zod";
 import { 
   insertUserSchema, 
   insertAnnouncementSchema, 
+  insertGroupSchema,
   insertGroupMessageSchema, 
   UserRole,
   users
