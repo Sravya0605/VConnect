@@ -157,13 +157,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     hasRole([UserRole.FACULTY, UserRole.CLUB_LEADER]), 
     async (req, res) => {
       try {
+        const user = req.user as any;
         const announcementData = insertAnnouncementSchema.parse(req.body);
         const announcement = await storage.createAnnouncement(announcementData);
+        
+        // Also create a feed item for this announcement
+        await storage.createFeedItem({
+          title: `New Announcement from ${user.role}`,
+          content: announcementData.content,
+          category: "Announcement",
+          icon: "megaphone",
+          postedBy: user.name,
+          featured: true
+        });
+        
         res.status(201).json(announcement);
       } catch (error) {
         if (error instanceof z.ZodError) {
           res.status(400).json({ message: "Invalid announcement data", errors: error.errors });
         } else {
+          console.error("Error creating announcement:", error);
           res.status(500).json({ message: "Server error" });
         }
       }
@@ -201,8 +214,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     hasRole([UserRole.FACULTY, UserRole.CLUB_LEADER]),
     async (req, res) => {
       try {
+        const user = req.user as any;
         const groupData = insertGroupSchema.parse(req.body);
         const group = await storage.createGroup(groupData);
+        
+        // Also create a feed item for this group creation
+        await storage.createFeedItem({
+          title: `New Group Created: ${groupData.name}`,
+          content: groupData.description,
+          category: "Group",
+          icon: groupData.icon || "users-round",
+          postedBy: user.name,
+          featured: false
+        });
+        
         res.status(201).json(group);
       } catch (error) {
         console.error("Error creating group:", error);
