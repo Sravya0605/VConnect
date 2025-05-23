@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, Search } from "lucide-react";
+import { Loader2, Search, Plus } from "lucide-react";
+import { Link } from "wouter";
 import BottomNavigation from "@/components/BottomNavigation";
 import GroupItem from "@/components/groups/GroupItem";
 import { useAuthContext } from "@/components/AuthProvider";
@@ -20,7 +21,7 @@ const Groups: React.FC = () => {
   });
 
   const filteredGroups = React.useMemo(() => {
-    if (!groups) return [];
+    if (!groups || !Array.isArray(groups)) return [];
 
     return groups.filter((group: any) => {
       const matchesSearch = group.name.toLowerCase().includes(searchTerm.toLowerCase());
@@ -40,7 +41,16 @@ const Groups: React.FC = () => {
             </Badge>
           </div>
         </div>
-        <h2 className="mt-2 text-lg font-medium">Groups</h2>
+        <div className="flex justify-between items-center mt-2">
+          <h2 className="text-lg font-medium">Groups</h2>
+          {(user?.role === 'faculty' || user?.role === 'clubLeader') && (
+            <Link href="/create-group">
+              <Button variant="outline" size="sm" className="bg-white text-primary hover:bg-white/90">
+                <Plus className="h-4 w-4 mr-1" /> Create Group
+              </Button>
+            </Link>
+          )}
+        </div>
       </header>
 
       <div className="content-area bg-accent overflow-y-auto pb-16">

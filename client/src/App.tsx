@@ -12,6 +12,7 @@ import Signup from "@/pages/signup";
 import Announcements from "@/pages/announcements";
 import Feed from "@/pages/feed";
 import Groups from "@/pages/groups";
+import CreateGroup from "@/pages/create-group";
 import GroupChat from "@/pages/group-chat";
 import Events from "@/pages/events";
 import Profile from "@/pages/profile";
@@ -53,6 +54,14 @@ function Router() {
         {() => (
           <ProtectedRoute>
             <Groups />
+          </ProtectedRoute>
+        )}
+      </Route>
+      
+      <Route path="/create-group">
+        {() => (
+          <ProtectedRoute allowedRoles={[UserRole.FACULTY, UserRole.CLUB_LEADER]}>
+            <CreateGroup />
           </ProtectedRoute>
         )}
       </Route>
