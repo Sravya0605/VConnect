@@ -56,3 +56,71 @@
     @apply font-sans antialiased bg-background text-foreground;
   }
 }
+
+/* Mobile App Styling */
+.app-container {
+  max-width: 480px;
+  margin: 0 auto;
+  position: relative;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.content-area {
+  height: calc(100vh - 130px);
+  overflow-y: auto;
+  padding-bottom: 70px; /* Make room for bottom navigation */
+}
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  background-color: white;
+  display: flex;
+  justify-content: space-around;
+  padding: 10px;
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+  z-index: 50;
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.75rem;
+  color: #718096;
+}
+
+.nav-item.active {
+  color: hsl(var(--primary));
+}
+
+/* Chat styling */
+.chat-bubble {
+  margin-bottom: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  max-width: 80%;
+}
+
+.chat-bubble.incoming {
+  background-color: #f3f4f6;
+  align-self: flex-start;
+  margin-right: auto;
+}
+
+.chat-bubble.outgoing {
+  background-color: #e0f2fe;
+  align-self: flex-end;
+  margin-left: auto;
+  text-align: right;
+}
+
+.chat-messages {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+}

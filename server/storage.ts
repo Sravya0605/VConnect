@@ -8,6 +8,8 @@ import {
   userGroups, type UserGroup, type InsertUserGroup,
   UserRole
 } from "@shared/schema";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
   // Users
@@ -41,6 +43,7 @@ export interface IStorage {
   addUserToGroup(userGroup: InsertUserGroup): Promise<UserGroup>;
 }
 
+// Memory Storage implementation for development
 export class MemStorage implements IStorage {
   private users: Map<number, User>;
   private announcements: Map<number, Announcement>;
@@ -375,4 +378,177 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// Database Storage implementation
+export class DatabaseStorage implements IStorage {
+  async getUser(id: number): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
+  }
+
+  async getUserByCollegeId(collegeId: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.collegeId, collegeId));
+    return user || undefined;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values({
+        ...insertUser,
+        department: insertUser.department || null,
+        contact: insertUser.contact || null,
+        office: insertUser.office || null
+      })
+      .returning();
+    return user;
+  }
+  
+  async getAnnouncements(): Promise<(Announcement & { userName: string; userRole: string })[]> {
+    const result = await db.select({
+      announcement: announcements,
+      user: {
+        name: users.name,
+        role: users.role
+      }
+    })
+    .from(announcements)
+    .leftJoin(users, eq(announcements.userId, users.id))
+    .orderBy(announcements.createdAt);
+    
+    return result.map(item => ({
+      ...item.announcement,
+      userName: item.user?.name || "Unknown User",
+      userRole: item.user?.role || "unknown"
+    }));
+  }
+
+  async createAnnouncement(insertAnnouncement: InsertAnnouncement): Promise<Announcement> {
+    const [announcement] = await db
+      .insert(announcements)
+      .values({
+        ...insertAnnouncement,
+        department: insertAnnouncement.department || null,
+      })
+      .returning();
+    return announcement;
+  }
+  
+  async getGroups(): Promise<Group[]> {
+    return await db.select().from(groups);
+  }
+
+  async getGroup(id: number): Promise<Group | undefined> {
+    const [group] = await db.select().from(groups).where(eq(groups.id, id));
+    return group || undefined;
+  }
+
+  async createGroup(insertGroup: InsertGroup): Promise<Group> {
+    const [group] = await db
+      .insert(groups)
+      .values({
+        ...insertGroup,
+        memberCount: insertGroup.memberCount || 0,
+      })
+      .returning();
+    return group;
+  }
+  
+  async getGroupMessages(groupId: number): Promise<(GroupMessage & { userName: string; userRole: string })[]> {
+    const result = await db.select({
+      message: groupMessages,
+      user: {
+        name: users.name,
+        role: users.role
+      }
+    })
+    .from(groupMessages)
+    .leftJoin(users, eq(groupMessages.userId, users.id))
+    .where(eq(groupMessages.groupId, groupId))
+    .orderBy(groupMessages.createdAt);
+    
+    return result.map(item => ({
+      ...item.message,
+      userName: item.user?.name || "Unknown User",
+      userRole: item.user?.role || "unknown"
+    }));
+  }
+
+  async createGroupMessage(insertMessage: InsertGroupMessage): Promise<GroupMessage> {
+    const [message] = await db
+      .insert(groupMessages)
+      .values(insertMessage)
+      .returning();
+    return message;
+  }
+  
+  async getEvents(): Promise<Event[]> {
+    return await db.select().from(events);
+  }
+
+  async createEvent(insertEvent: InsertEvent): Promise<Event> {
+    const [event] = await db
+      .insert(events)
+      .values({
+        ...insertEvent,
+        startTime: insertEvent.startTime || null,
+        endTime: insertEvent.endTime || null,
+        location: insertEvent.location || null,
+      })
+      .returning();
+    return event;
+  }
+  
+  async getFeedItems(): Promise<FeedItem[]> {
+    return await db.select()
+      .from(feedItems)
+      .orderBy(feedItems.postedAt);
+  }
+
+  async createFeedItem(insertFeedItem: InsertFeedItem): Promise<FeedItem> {
+    const [feedItem] = await db
+      .insert(feedItems)
+      .values({
+        ...insertFeedItem,
+        title: insertFeedItem.title || null,
+        featured: insertFeedItem.featured || false,
+      })
+      .returning();
+    return feedItem;
+  }
+  
+  async getUserGroups(userId: number): Promise<(UserGroup & { group: Group })[]> {
+    const result = await db.select({
+      userGroup: userGroups,
+      group: groups
+    })
+    .from(userGroups)
+    .leftJoin(groups, eq(userGroups.groupId, groups.id))
+    .where(eq(userGroups.userId, userId));
+    
+    return result.filter(item => item.group !== null)
+      .map(item => ({
+        ...item.userGroup,
+        group: item.group!
+      }));
+  }
+
+  async addUserToGroup(insertUserGroup: InsertUserGroup): Promise<UserGroup> {
+    const [userGroup] = await db
+      .insert(userGroups)
+      .values(insertUserGroup)
+      .returning();
+    
+    // Update member count - this would ideally be a transaction
+    const group = await this.getGroup(insertUserGroup.groupId);
+    if (group) {
+      await db.update(groups)
+        .set({ memberCount: (group.memberCount || 0) + 1 })
+        .where(eq(groups.id, group.id));
+    }
+    
+    return userGroup;
+  }
+}
+
+// Use database storage
+export const storage = new DatabaseStorage();
