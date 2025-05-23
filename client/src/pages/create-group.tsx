@@ -50,7 +50,7 @@ const CreateGroup: React.FC = () => {
 
   const createGroupMutation = useMutation({
     mutationFn: async (data: CreateGroupValues) => {
-      return apiRequest("/api/groups", "POST", data);
+      return apiRequest("POST", "/api/groups", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/groups"] });

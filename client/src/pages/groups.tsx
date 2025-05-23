@@ -18,7 +18,7 @@ const Groups: React.FC = () => {
 
   const { data: groups, isLoading } = useQuery({
     queryKey: ["/api/groups"],
-  });
+  }) as { data: any[], isLoading: boolean };
 
   const filteredGroups = React.useMemo(() => {
     if (!groups || !Array.isArray(groups)) return [];
