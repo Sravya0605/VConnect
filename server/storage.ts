@@ -378,7 +378,7 @@ export class MemStorage implements IStorage {
   }
 }
 
-// Database Storage implementation
+// Database Storage implementation for production
 export class DatabaseStorage implements IStorage {
   async getUser(id: number): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
